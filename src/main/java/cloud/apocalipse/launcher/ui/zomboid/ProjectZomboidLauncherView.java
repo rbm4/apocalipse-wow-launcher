@@ -408,7 +408,8 @@ public final class ProjectZomboidLauncherView {
         groups.addRow(0, left, right);
         return new VBox(10, heading, description,
                 optimizationGroup(stage, ZomboidOptimization.Group.HIGH_IMPACT, selected), groups,
-                optimizationGroup(stage, ZomboidOptimization.Group.SERVER, selected));
+                optimizationGroup(stage, ZomboidOptimization.Group.SERVER, selected),
+                optimizationGroup(stage, ZomboidOptimization.Group.EXPERIMENTAL, selected));
     }
 
     private Node optimizationGroup(Stage stage, ZomboidOptimization.Group group,

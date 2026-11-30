@@ -33,9 +33,11 @@ public enum ZomboidOptimization {
     SERVER_LOS("serverLos", Group.SERVER, ".docs/features/server-simulation-hotspots.md#server-los"),
     ZOMBIE_ASYNC_SEND("zombieAsyncSend", Group.SERVER, ".docs/features/server-simulation-hotspots.md#async-zombie-sends"),
     CHUNK_ASYNC_SEND("chunkAsyncSend", Group.SERVER, ".docs/features/chunk-async-send.md"),
-    WORKSHOP_ASYNC("workshop.asyncCheck.enabled", Group.SERVER, ".docs/features/server-lag-diagnostics.md#workshop-checks");
+    WORKSHOP_ASYNC("workshop.asyncCheck.enabled", Group.SERVER, ".docs/features/server-lag-diagnostics.md#workshop-checks"),
+    ASYNC_LUA_PREPARATION("experimental.asyncLuaPreparation.enabled", Group.EXPERIMENTAL,
+            ".docs/features/async-client-lua-preparation.md");
 
-    public enum Group { HIGH_IMPACT, SIMULATION, SCRIPTING, WORLD, NETWORK, SERVER }
+    public enum Group { HIGH_IMPACT, SIMULATION, SCRIPTING, WORLD, NETWORK, SERVER, EXPERIMENTAL }
 
     private final String property;
     private final Group group;

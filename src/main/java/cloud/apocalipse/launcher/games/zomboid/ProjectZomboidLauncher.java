@@ -16,6 +16,8 @@ import java.util.function.Consumer;
 
 public final class ProjectZomboidLauncher {
     private static final String STEAM_VM_ARGUMENT = "-Dzomboid.steam=1";
+    private static final String PEER_PROTOCOL_MOD = "apocalipsebr_peer_to_peer_protocol";
+    private static final String PEER_PROTOCOL_WORKSHOP_MODS = "../../workshop/content/108600/3847446314/mods";
     private static final String DISABLE_LUA = "-Dapocbr.lua.enabled=false";
     private static final String DISABLE_LUA_TELEMETRY = "-Dapocbr.telemetry.lua.enabled=false";
 
@@ -135,7 +137,12 @@ public final class ProjectZomboidLauncher {
         if (mode != ZomboidLaunchMode.STANDARD) {
             command.add(DISABLE_LUA_TELEMETRY);
         }
-        command.add("-Dapocbr.launcher.mods=" + String.join(",", mode.properties().carriedMods()));
+        var startupMods = new ArrayList<>(mode.properties().carriedMods());
+        Path peerProtocol = gameJar.resolveSibling(PEER_PROTOCOL_WORKSHOP_MODS).normalize().resolve(PEER_PROTOCOL_MOD);
+        if (Files.isRegularFile(peerProtocol.resolve("42/mod.info"))) {
+            startupMods.add(PEER_PROTOCOL_MOD);
+        }
+        command.add("-Dapocbr.launcher.mods=" + String.join(",", startupMods));
         command.add("-Dapocbr.launcher.java.approvals=" + String.join(",", workshopJavaApprovals.stream().sorted().toList()));
         for (ZomboidOptimization optimization : ZomboidOptimization.values()) {
             command.add(optimization.vmArgument(mode.allowsOptimization(optimization) && enabled.contains(optimization)));

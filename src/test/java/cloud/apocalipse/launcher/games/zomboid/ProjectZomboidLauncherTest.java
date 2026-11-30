@@ -1,5 +1,6 @@
 package cloud.apocalipse.launcher.games.zomboid;
 
+import cloud.apocalipse.launcher.games.zomboid.config.ProjectZomboidConfig;
 import cloud.apocalipse.launcher.games.zomboid.config.ZomboidLaunchMode;
 import cloud.apocalipse.launcher.games.zomboid.config.ZomboidOptimization;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,44 @@ class ProjectZomboidLauncherTest {
                 ZomboidLaunchMode.STANDARD, Set.of(ZomboidOptimization.CLIENT_CHUNK_MAP), Set.of());
 
         assertTrue(command.subList(1, command.indexOf("-cp")).contains("-Dzomboid.steam=1"));
+        assertTrue(command.contains("-Dapocbr.experimental.asyncLuaPreparation.enabled=false"));
+    }
+
+    @Test
+    void savedAsyncLuaPreparationIsEnabledInEveryLaunchMode(@TempDir Path appData) throws IOException {
+        var config = new ProjectZomboidConfig(appData);
+        assertFalse(config.optimizations().contains(ZomboidOptimization.ASYNC_LUA_PREPARATION));
+        config.saveOptimization(ZomboidOptimization.ASYNC_LUA_PREPARATION, true);
+        var selected = new ProjectZomboidConfig(appData).optimizations();
+
+        for (ZomboidLaunchMode mode : ZomboidLaunchMode.values()) {
+            List<String> command = ProjectZomboidLauncher.agentCommand(Path.of("javaw.exe"),
+                    Path.of("projectzomboid.jar"), List.of(), List.of(), mode, selected, Set.of());
+            assertTrue(command.subList(1, command.indexOf("-cp"))
+                    .contains("-Dapocbr.experimental.asyncLuaPreparation.enabled=true"));
+        }
+    }
+
+    @Test
+    void startupUsesTheInstalledWorkshopPeerProtocolWhenPresent(@TempDir Path steamLibrary) throws IOException {
+        Path gameJar = steamLibrary.resolve("steamapps/common/ProjectZomboid/projectzomboid.jar");
+        Path modInfo = steamLibrary.resolve("steamapps/workshop/content/108600/3847446314/mods"
+                + "/apocalipsebr_peer_to_peer_protocol/42/mod.info");
+        Files.createDirectories(modInfo.getParent());
+        Files.writeString(modInfo, "id=apocalipsebr_peer_to_peer_protocol\n");
+
+        for (ZomboidLaunchMode mode : ZomboidLaunchMode.values()) {
+            List<String> command = ProjectZomboidLauncher.agentCommand(Path.of("javaw.exe"), gameJar,
+                    List.of(), List.of(), mode, Set.of(), Set.of());
+            assertTrue(command.contains("-Dapocbr.launcher.mods=" + String.join(",", mode.properties().carriedMods())
+                    + ",apocalipsebr_peer_to_peer_protocol"));
+            assertTrue(command.contains("-Dapocbr.launcher.java.approvals="));
+        }
+
+        Files.delete(modInfo);
+        List<String> command = ProjectZomboidLauncher.agentCommand(Path.of("javaw.exe"), gameJar,
+                List.of(), List.of(), ZomboidLaunchMode.STANDARD, Set.of(), Set.of());
+        assertTrue(command.contains("-Dapocbr.launcher.mods=ZombieBuddy,APOCALISEBR_PACK"));
     }
 
     @Test
