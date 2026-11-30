@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 class ProjectZomboidLauncherTest {
+    private static final String PEER_MOD = "apocalipsebr_peer_to_peer_protocol";
     private static final List<String> VIEWPOINT_OVERRIDES = List.of(
             "-Dapocbr.optimization.characterStats.enabled=false",
             "-Dapocbr.optimization.luaDispatch.enabled=false",
@@ -51,25 +52,18 @@ class ProjectZomboidLauncherTest {
     }
 
     @Test
-    void startupUsesTheInstalledWorkshopPeerProtocolWhenPresent(@TempDir Path steamLibrary) throws IOException {
+    void startsEveryProfileWithTheVerifiedWorkshopPeerProtocol(@TempDir Path steamLibrary) {
         Path gameJar = steamLibrary.resolve("steamapps/common/ProjectZomboid/projectzomboid.jar");
-        Path modInfo = steamLibrary.resolve("steamapps/workshop/content/108600/3847446314/mods"
-                + "/apocalipsebr_peer_to_peer_protocol/42/mod.info");
-        Files.createDirectories(modInfo.getParent());
-        Files.writeString(modInfo, "id=apocalipsebr_peer_to_peer_protocol\n");
+        String approval = PEER_MOD + ":3847446314:" + "a".repeat(64);
 
         for (ZomboidLaunchMode mode : ZomboidLaunchMode.values()) {
             List<String> command = ProjectZomboidLauncher.agentCommand(Path.of("javaw.exe"), gameJar,
-                    List.of(), List.of(), mode, Set.of(), Set.of());
-            assertTrue(command.contains("-Dapocbr.launcher.mods=" + String.join(",", mode.properties().carriedMods())
-                    + ",apocalipsebr_peer_to_peer_protocol"));
-            assertTrue(command.contains("-Dapocbr.launcher.java.approvals="));
+                    List.of(), List.of(), mode, Set.of(), Set.of(approval));
+            var vmArguments = command.subList(1, command.indexOf("-cp"));
+            assertTrue(vmArguments.stream().anyMatch(arg -> arg.startsWith("-Dapocbr.launcher.mods=")
+                    && arg.endsWith("," + PEER_MOD)));
+            assertTrue(vmArguments.contains("-Dapocbr.launcher.java.approvals=" + approval));
         }
-
-        Files.delete(modInfo);
-        List<String> command = ProjectZomboidLauncher.agentCommand(Path.of("javaw.exe"), gameJar,
-                List.of(), List.of(), ZomboidLaunchMode.STANDARD, Set.of(), Set.of());
-        assertTrue(command.contains("-Dapocbr.launcher.mods=ZombieBuddy,APOCALISEBR_PACK"));
     }
 
     @Test
@@ -111,17 +105,17 @@ class ProjectZomboidLauncherTest {
                     .filter(argument -> argument.startsWith(property)).toList());
         }
         assertTrue(viewpointVmArgs.contains("-Dapocbr.optimization.clientChunkMap.enabled=true"));
-        assertTrue(viewpointVmArgs.contains("-Dapocbr.launcher.mods=ZombieBuddy,APOCALISEBR_PACK,Viewpoint,PZVoxelStudioViewpoint"));
-        assertTrue(visibleLoot.contains("-Dapocbr.launcher.mods=ZombieBuddy,APOCALISEBR_PACK,Viewpoint,ViewpointVisibleLoot,PZVoxelStudioViewpoint"));
+        assertTrue(viewpointVmArgs.contains("-Dapocbr.launcher.mods=ZombieBuddy,APOCALISEBR_PACK,Viewpoint,PZVoxelStudioViewpoint," + PEER_MOD));
+        assertTrue(visibleLoot.contains("-Dapocbr.launcher.mods=ZombieBuddy,APOCALISEBR_PACK,Viewpoint,ViewpointVisibleLoot,PZVoxelStudioViewpoint," + PEER_MOD));
         assertTrue(visibleLoot.containsAll(VIEWPOINT_OVERRIDES));
-        assertTrue(rightClick.contains("-Dapocbr.launcher.mods=ZombieBuddy,APOCALISEBR_PACK,Viewpoint,ViewpointVisibleLoot,ViewpointRightClick,PZVoxelStudioViewpoint"));
+        assertTrue(rightClick.contains("-Dapocbr.launcher.mods=ZombieBuddy,APOCALISEBR_PACK,Viewpoint,ViewpointVisibleLoot,ViewpointRightClick,PZVoxelStudioViewpoint," + PEER_MOD));
         assertTrue(rightClick.containsAll(VIEWPOINT_OVERRIDES));
         assertTrue(treePatch.contains("-Dapocbr.launcher.mods=ZombieBuddy,APOCALISEBR_PACK,Viewpoint,ViewpointVisibleLoot,"
-                + "ViewpointRightClick,ViewpointDisableIsometricUpkeep,PZVoxelStudioViewpoint"));
+                + "ViewpointRightClick,ViewpointDisableIsometricUpkeep,PZVoxelStudioViewpoint," + PEER_MOD));
         assertTrue(treePatch.contains("-Dapocbr.launcher.java.approvals=Viewpoint:3809306528:"
                 + viewpointHash + "," + treePatchApproval));
         assertTrue(treePatch.containsAll(VIEWPOINT_OVERRIDES));
-        assertTrue(standard.contains("-Dapocbr.launcher.mods=ZombieBuddy,APOCALISEBR_PACK"));
+        assertTrue(standard.contains("-Dapocbr.launcher.mods=ZombieBuddy,APOCALISEBR_PACK," + PEER_MOD));
         assertTrue(viewpointVmArgs.contains("-Dapocbr.launcher.java.approvals=Viewpoint:3809306528:" + viewpointHash));
         assertFalse(viewpointVmArgs.stream().anyMatch(arg -> arg.startsWith("-Dapocbr.launcher.template=")));
         assertTrue(standard.contains("-Dapocbr.optimization.characterStats.enabled=true"));

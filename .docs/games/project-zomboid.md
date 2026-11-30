@@ -45,7 +45,7 @@ The optimized launch uses the game's bundled 64-bit Java runtime and the origina
 
 Every mode checks the latest stable releases of both agents. The **Apocalipse [BR] ZombieBuddy** JAR must support the launcher mod list and Java approvals. The launcher verifies the size, SHA-256 digest, and agent entry point and reuses matching cached copies. It starts ApocBR first so its transformers are registered before ZombieBuddy preloads game classes.
 
-The selected mode defines which Workshop items SteamCMD downloads anonymously and verifies for app `108600`.
+Every launch mode downloads and verifies ApocalipseBR Peer-to-Peer Protocol (`3847446314`, Java) through anonymous SteamCMD for app `108600`. The selected mode adds these Workshop items.
 
 | Mode | Workshop items |
 | --- | --- |
@@ -63,3 +63,5 @@ The launcher checks the mod metadata and Java JARs, then stages the selected ite
 The launcher passes an ordered list of mod IDs in `apocbr.launcher.mods`. ZombieBuddy merges it into the local game's mod list in memory. The separately installed `APOCALISEBR_PACK` is included when available, including in multiplayer. Other profile mods apply only to local sessions. ZombieBuddy still accepts `apocbr.launcher.template=viewpoint` and its existing hash property from older launchers.
 
 The launcher finds Java JAR declarations in the verified Workshop mod metadata for the selected profile. It passes the resulting approvals in `apocbr.launcher.java.approvals` as comma-separated `modId:workshopId:sha256` entries. ZombieBuddy checks the mod ID, Workshop ID, staged path, and digest before approving a managed JAR for that session. Existing signature and Steam ban checks still apply.
+
+The launcher enables the peer protocol mod in local sessions. When ZombieBuddy discovers duplicate copies of a Java mod covered by a launcher approval, it gives the launcher-staged copy priority. Multiplayer mod selection continues to follow the existing server list rules.
