@@ -10,11 +10,17 @@ Detection runs in the background and saves the result in `project-zomboid.proper
 
 The home tab shows the current season (Season 5) and points players to **Opções** to enable the optional Apocalipse BR features. Its status widget uses the same 320 × 200 viewport as the WoW realm status.
 
-**Atualizar e Jogar** becomes available after saving a Project Zomboid installation folder. The launch selector offers **Padr?o**, **Viewpoint**, **Viewpoint Visible Loot**, **Viewpoint Visible Loot + Right Click Fix**, **Viewpoint + Tree Flicker Patch**, and **Viewpoint + Immersive Driving**. Each launcher session starts in **Padr?o**. All modes use the Build 42 game JAR and bundled 64-bit Java runtime with Steam enabled. The action stays disabled until the game exits.
+**Atualizar e Jogar** becomes available after saving a Project Zomboid installation folder. Each launcher session starts in **Padrão**. The launcher fetches the platform's published profile revision in the background when the window opens. The selector starts with the bundled **Padrão** and switches to the published profiles, including their ordered mod lists, when a valid response arrives. If the service is unavailable or returns invalid data, **Padrão** remains available for that session. All modes use the Build 42 game JAR and bundled 64-bit Java runtime with Steam enabled. The action stays disabled until the game exits.
 
 Use **Ver detalhes** on the home tab to see the timestamped launch log. Launch failures open the log automatically. **Status do Servidor** embeds the TrackyServer widget for **APOCALIPSE [BR]**.
 
 The status WebView uses a stylesheet to display the bundled Zomboid PNG in the widget header because JavaFX fails to render TrackyServer's WebP logo. The stylesheet is scoped to that logo and the widget still fetches live status from TrackyServer.
+
+## Game log and client telemetry
+
+After launch, select the **Log do processo do jogo** path on the home tab to open a separate live log window. It follows the newest output and shows up to the most recent 128 KiB of the process log. The launcher starts reading the file when the window opens and stops when it closes. The path remains available after the game exits.
+
+Enable **Opções → Gravar telemetria local do jogo** before launching to collect frame statistics with a compatible ApocBR agent. Select **Telemetria do jogo · últimos 5 minutos** on the home tab after launch to see the latest frame count, game-thread frame rate, mean and maximum frame-step times, and count of frames that took at least 50 ms. The window updates once per second. The setting defaults off and takes effect on the next launch. The last summary remains available after exit and stays on the local machine.
 
 ## Game memory
 
@@ -28,7 +34,7 @@ Under **Otimizações de maior impacto**, **Reduzir a área carregada do mapa** 
 
 **Reconciliação de construções** is also off by default and can be enabled independently of the chunk-map cap. It passes `-Dapocbr.optimization.clientBuildingReconciliation.enabled=true` to a compatible agent on the next launch. The agent reduces work when updating buildings and rooms after map regions change by tracking visited regions and chunks that need refreshing more efficiently.
 
-The Viewpoint modes uncheck and disables the character stats and Lua dispatch options. Returning to **Padrão** restores the saved selections. These modes force these JVM arguments:
+A profile can temporarily disable optimizations such as character stats and Lua dispatch. Switching to a profile that allows those options restores their saved selections. The Viewpoint profiles in revision 1 force these JVM arguments.
 
 - `-Dapocbr.optimization.characterStats.enabled=false`
 - `-Dapocbr.optimization.luaDispatch.enabled=false`
@@ -45,11 +51,11 @@ The optimized launch uses the game's bundled 64-bit Java runtime and the origina
 
 Every mode checks the latest stable releases of both agents. The **Apocalipse [BR] ZombieBuddy** JAR must support the launcher mod list and Java approvals. The launcher verifies the size, SHA-256 digest, and agent entry point and reuses matching cached copies. It starts ApocBR first so its transformers are registered before ZombieBuddy preloads game classes.
 
-Every launch mode downloads and verifies ApocalipseBR Peer-to-Peer Protocol (`3847446314`, Java) through anonymous SteamCMD for app `108600`. The selected mode adds these Workshop items.
+The published profile determines which Workshop items the launcher downloads and verifies through anonymous SteamCMD for app `108600`. The six profiles in revision 1 and the bundled **Padrão** include ApocalipseBR Peer-to-Peer Protocol (`3847446314`, Java) alongside the Workshop items below.
 
 | Mode | Workshop items |
 | --- | --- |
-| Padr?o | ZombieBuddy (`3619862853`) |
+| Padrão | ZombieBuddy (`3619862853`) |
 | Viewpoint | ZombieBuddy (`3619862853`), Viewpoint (`3809306528`), PZVoxelStudioViewpoint (`3810302175`) |
 | Viewpoint Visible Loot | ZombieBuddy (`3619862853`), Viewpoint (`3809306528`), ViewpointVisibleLoot (`3818189653`), PZVoxelStudioViewpoint (`3810302175`) |
 | Viewpoint Visible Loot + Right Click Fix | All Viewpoint Visible Loot items plus ViewpointRightClick (`3819018807`) |
@@ -65,3 +71,11 @@ The launcher passes an ordered list of mod IDs in `apocbr.launcher.mods`. Zombie
 The launcher finds Java JAR declarations in the verified Workshop mod metadata for the selected profile. It passes the resulting approvals in `apocbr.launcher.java.approvals` as comma-separated `modId:workshopId:sha256` entries. ZombieBuddy checks the mod ID, Workshop ID, staged path, and digest before approving a managed JAR for that session. Existing signature and Steam ban checks still apply.
 
 The launcher enables the peer protocol mod in local sessions. When ZombieBuddy discovers duplicate copies of a Java mod covered by a launcher approval, it gives the launcher-staged copy priority. Multiplayer mod selection continues to follow the existing server list rules.
+
+## Localhost development client
+
+With Steam running, select **LauncherApp - Project Zomboid (Steam, localhost)** in VS Code. It builds and opens the JavaFX launcher on the Project Zomboid screen. Once the window appears, the launcher starts the local client through its usual game launch task. Set the paths for `--zomboid-local <Steam game directory> <ApocBR agent JAR>` in `.vscode/launch.json` and build the ApocBR agent before running the profile.
+
+The profile uses the Steam installation's bundled Java, the local ApocBR agent in development mode, and the PostgreSQL and HikariCP JARs under the installation's `apocbr-lib` directory. The launcher stays open and shows the game process log. Use **Jogar via localhost** to retry or start another session after the game exits. Connect to your local server from the game's main menu.
+
+In localhost mode, **Opções** shows the installation path from the VS Code profile and lets you browse and change the shared client optimization and telemetry settings. Changes apply the next time the launcher starts the client. When frame telemetry is enabled, the Home tab opens the local client's separate telemetry summary. The localhost profile uses the development task's 8 GiB heap.

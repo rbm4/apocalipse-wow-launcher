@@ -9,6 +9,20 @@
             "projectName": "apocalipse-wow-launcher",
             "preLaunchTask": "mvn package",
             "vmArgs": "--module-path \"${workspaceFolder}/target/launcher-input\" --add-modules javafx.controls,javafx.web"
+        },
+        {
+            "type": "java",
+            "name": "LauncherApp - Project Zomboid (Steam, localhost)",
+            "request": "launch",
+            "mainClass": "cloud.apocalipse.launcher.LauncherApp",
+            "projectName": "apocalipse-wow-launcher",
+            "preLaunchTask": "mvn package",
+            "vmArgs": "--module-path \"${workspaceFolder}/target/launcher-input\" --add-modules javafx.controls,javafx.web",
+            "args": [
+                "--zomboid-local",
+                "Z:/SteamLibrary/steamapps/common/ProjectZomboid",
+                "Z:/git/Github/apocalipsebr-zomboid-patches/target/apocbr-agent.jar"
+            ]
         }
     ]
 }

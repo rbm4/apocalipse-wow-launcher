@@ -13,6 +13,9 @@ import cloud.apocalipse.launcher.ui.LauncherView;
 import javafx.application.Application;
 import javafx.stage.Stage;
 
+import java.nio.file.Path;
+import java.util.Optional;
+
 public final class LauncherApp extends Application {
     private final LauncherDefaults defaults = LauncherDefaults.load();
     private final LauncherConfig config = new LauncherConfig(defaults);
@@ -33,10 +36,21 @@ public final class LauncherApp extends Application {
                     AgentReleaseCache.Agent.ZOMBIE_BUDDY);
             new LauncherView(config, wow, new ProjectZomboidLauncher(appData, agentCache, zombieBuddyCache),
                     new LauncherReleases(appData.resolve("updates")),
-                    getHostServices()::showDocument).show(stage);
+                    getHostServices()::showDocument, localClient()).show(stage);
         } catch (RuntimeException exc) {
             StartupLog.write("Launcher failed during JavaFX start().", exc);
             throw exc;
         }
+    }
+
+    private Optional<ProjectZomboidLauncher.LocalClient> localClient() {
+        var args = getParameters().getRaw();
+        if (args.isEmpty() || !"--zomboid-local".equals(args.getFirst())) {
+            return Optional.empty();
+        }
+        if (args.size() != 3) {
+            throw new IllegalArgumentException("Usage: --zomboid-local <Steam game directory> <ApocBR agent JAR>");
+        }
+        return Optional.of(new ProjectZomboidLauncher.LocalClient(Path.of(args.get(1)), Path.of(args.get(2))));
     }
 }

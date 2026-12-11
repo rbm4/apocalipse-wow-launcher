@@ -126,7 +126,7 @@ class ViewpointWorkshopTest {
     @Test
     void reportsEachModBeforeStagingAndReusesTheExistingStageWithoutAnInstallMessage() throws Exception {
         var events = new ArrayList<WorkshopProgress>();
-        workshop.synchronize(events::add, ZomboidLaunchMode.VIEWPOINT);
+        workshop.synchronize(events::add, ZomboidLaunchModes.VIEWPOINT);
         assertEquals(List.of(
                 new WorkshopProgress(WorkshopProgress.Status.PREPARING, "Viewpoint", 0, 4),
                 new WorkshopProgress(WorkshopProgress.Status.CHECKING, "Apocalipse [BR] ZombieBuddy", 1, 4),
@@ -140,13 +140,13 @@ class ViewpointWorkshopTest {
                 new WorkshopProgress(WorkshopProgress.Status.STAGING, "Viewpoint", 4, 4)), events);
 
         events.clear();
-        workshop.synchronize(events::add, ZomboidLaunchMode.VIEWPOINT);
+        workshop.synchronize(events::add, ZomboidLaunchModes.VIEWPOINT);
         assertEquals(WorkshopProgress.Status.VERIFIED, events.getLast().status());
     }
 
     @Test
     void stagesProfileItemsWithTheirOwnWorkshopIdsAndReusesMatchingManifest() throws Exception {
-        workshop.synchronize(ignored -> {}, ZomboidLaunchMode.VIEWPOINT);
+        workshop.synchronize(ignored -> {}, ZomboidLaunchModes.VIEWPOINT);
 
         Path mods = staged.resolve("Contents/mods");
         assertEquals("id=3619862853\n", Files.readString(mods.resolve("ZombieBuddy/workshop.txt")));
@@ -156,11 +156,11 @@ class ViewpointWorkshopTest {
         assertTrue(Files.isRegularFile(mods.resolve("Viewpoint/42/media/java/client/Viewpoint.jar")));
         Files.writeString(modelMod.resolve("asset.txt"), "updated");
 
-        workshop.synchronize(ignored -> {}, ZomboidLaunchMode.VIEWPOINT);
+        workshop.synchronize(ignored -> {}, ZomboidLaunchModes.VIEWPOINT);
         assertFalse(Files.exists(mods.resolve("PZVoxelStudioViewpoint/asset.txt")));
 
         writeManifests("4");
-        workshop.synchronize(ignored -> {}, ZomboidLaunchMode.VIEWPOINT);
+        workshop.synchronize(ignored -> {}, ZomboidLaunchModes.VIEWPOINT);
         assertEquals("updated", Files.readString(mods.resolve("PZVoxelStudioViewpoint/asset.txt")));
         assertFalse(Files.exists(cache.resolve("apocalipse-viewpoint-previous")));
 
@@ -172,7 +172,7 @@ class ViewpointWorkshopTest {
             return content;
         });
 
-        var approvals = extendedWorkshop.synchronize(ignored -> {}, ZomboidLaunchMode.VIEWPOINT_RIGHT_CLICK);
+        var approvals = extendedWorkshop.synchronize(ignored -> {}, ZomboidLaunchModes.VIEWPOINT_RIGHT_CLICK);
 
         assertEquals("id=3819018807\n", Files.readString(mods.resolve("ViewpointRightClick/workshop.txt")));
         assertEquals(Set.of("Viewpoint:3809306528:" + FileHashes.sha256(
@@ -186,7 +186,7 @@ class ViewpointWorkshopTest {
         assertEquals(Set.of("Viewpoint:3809306528:" + FileHashes.sha256(
                 mods.resolve("Viewpoint/42/media/java/client/Viewpoint.jar")),
                 "ViewpointRightClick:3819018807:" + FileHashes.sha256(rightClickJar), peerApproval()),
-                extendedWorkshop.synchronize(ignored -> {}, ZomboidLaunchMode.VIEWPOINT_RIGHT_CLICK));
+                extendedWorkshop.synchronize(ignored -> {}, ZomboidLaunchModes.VIEWPOINT_RIGHT_CLICK));
     }
 
     @Test
@@ -197,21 +197,21 @@ class ViewpointWorkshopTest {
         String approvedHash = FileHashes.sha256(source);
         var approvals = Set.of("Viewpoint:3809306528:" + approvedHash, peerApproval());
 
-        assertEquals(approvals, workshop.synchronize(ignored -> {}, ZomboidLaunchMode.VIEWPOINT));
+        assertEquals(approvals, workshop.synchronize(ignored -> {}, ZomboidLaunchModes.VIEWPOINT));
         Files.writeString(installed, "modified after staging");
         assertFalse(approvedHash.equals(FileHashes.sha256(installed)));
 
-        assertEquals(approvals, workshop.synchronize(ignored -> {}, ZomboidLaunchMode.VIEWPOINT));
+        assertEquals(approvals, workshop.synchronize(ignored -> {}, ZomboidLaunchModes.VIEWPOINT));
         assertEquals(approvedHash, FileHashes.sha256(installed));
     }
 
     @Test
     void preservesThePreviousTemplateWhenAnUpdatedPackageIsIncomplete() throws Exception {
-        workshop.synchronize(ignored -> {}, ZomboidLaunchMode.VIEWPOINT);
+        workshop.synchronize(ignored -> {}, ZomboidLaunchModes.VIEWPOINT);
         writeManifests("4");
         Files.delete(modelMod.resolve("42.20.4/mod.info"));
 
-        assertThrows(IOException.class, () -> workshop.synchronize(ignored -> {}, ZomboidLaunchMode.VIEWPOINT));
+        assertThrows(IOException.class, () -> workshop.synchronize(ignored -> {}, ZomboidLaunchModes.VIEWPOINT));
         assertTrue(Files.readString(staged.resolve("launcher-workshop-manifests.txt")).contains("3810302175=3"));
         assertTrue(Files.isRegularFile(staged.resolve("Contents/mods/PZVoxelStudioViewpoint/42.20.4/mod.info")));
     }
@@ -221,7 +221,7 @@ class ViewpointWorkshopTest {
         Files.createDirectories(staged);
         Files.writeString(staged.resolve("workshop.txt"), "user content");
 
-        assertThrows(IOException.class, () -> workshop.synchronize(ignored -> {}, ZomboidLaunchMode.VIEWPOINT));
+        assertThrows(IOException.class, () -> workshop.synchronize(ignored -> {}, ZomboidLaunchModes.VIEWPOINT));
         assertEquals("user content", Files.readString(staged.resolve("workshop.txt")));
     }
 

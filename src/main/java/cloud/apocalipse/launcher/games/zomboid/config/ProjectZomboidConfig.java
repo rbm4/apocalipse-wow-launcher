@@ -17,6 +17,7 @@ import java.util.Set;
 
 public final class ProjectZomboidConfig {
     private static final String GAME_DIRECTORY = "project-zomboid.dir";
+    private static final String CLIENT_TELEMETRY = "project-zomboid.clientTelemetry";
 
     private final Path configPath;
     private final Properties properties = new Properties();
@@ -58,7 +59,18 @@ public final class ProjectZomboidConfig {
     }
 
     public void saveOptimization(ZomboidOptimization optimization, boolean enabled) throws IOException {
-        String key = optimization.property();
+        saveBoolean(optimization.property(), enabled);
+    }
+
+    public boolean clientTelemetryEnabled() {
+        return Boolean.parseBoolean(properties.getProperty(CLIENT_TELEMETRY));
+    }
+
+    public void saveClientTelemetry(boolean enabled) throws IOException {
+        saveBoolean(CLIENT_TELEMETRY, enabled);
+    }
+
+    private void saveBoolean(String key, boolean enabled) throws IOException {
         Object previous = properties.setProperty(key, Boolean.toString(enabled));
         try {
             save();

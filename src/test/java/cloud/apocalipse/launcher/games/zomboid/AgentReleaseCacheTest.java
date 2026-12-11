@@ -148,7 +148,7 @@ class AgentReleaseCacheTest {
         var progress = new ArrayList<AgentReleaseCache.Progress>();
 
         IOException missing = assertThrows(IOException.class,
-                () -> launcher.launch(installation, ZomboidLaunchMode.VIEWPOINT, Set.of(), progress::add, ignored -> {}));
+                () -> launcher.launch(installation, ZomboidLaunchModes.VIEWPOINT, Set.of(), progress::add, ignored -> {}));
 
         assertTrue(missing.getMessage().contains("ZombieBuddy latest GitHub release request failed with HTTP 404"));
         assertEquals(List.of(APOCBR, ZOMBIE_BUDDY), progress.stream()
@@ -177,7 +177,7 @@ class AgentReleaseCacheTest {
         });
         var launcher = new ProjectZomboidLauncher(directory, apocbr, buddy, workshop, () -> true);
 
-        for (ZomboidLaunchMode mode : ZomboidLaunchMode.values()) {
+        for (ZomboidLaunchMode mode : ZomboidLaunchModes.ALL) {
             progress.clear();
             IOException failure = assertThrows(IOException.class,
                     () -> launcher.launch(installation, mode, Set.of(), progress::add,

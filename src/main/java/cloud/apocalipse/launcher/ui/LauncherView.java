@@ -6,7 +6,9 @@ import cloud.apocalipse.launcher.games.wow.WowLauncher;
 import cloud.apocalipse.launcher.games.wow.config.LauncherConfig;
 import cloud.apocalipse.launcher.games.zomboid.ProjectZomboidLauncher;
 import cloud.apocalipse.launcher.games.zomboid.SteamInstallationDetector;
+import cloud.apocalipse.launcher.games.zomboid.ZomboidProfileClient;
 import cloud.apocalipse.launcher.games.zomboid.config.ProjectZomboidConfig;
+import cloud.apocalipse.launcher.games.zomboid.config.ZomboidLaunchMode;
 import cloud.apocalipse.launcher.infrastructure.diagnostics.StartupLog;
 import cloud.apocalipse.launcher.infrastructure.update.LauncherReleases;
 import cloud.apocalipse.launcher.infrastructure.update.WindowsLauncherInstaller;
@@ -26,6 +28,8 @@ import javafx.stage.StageStyle;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 public final class LauncherView {
@@ -36,6 +40,7 @@ public final class LauncherView {
     private final ProjectZomboidLauncher zomboid;
     private final LauncherReleases releases;
     private final Consumer<String> openInBrowser;
+    private final Optional<ProjectZomboidLauncher.LocalClient> localClient;
 
     private Stage stage;
     private BorderPane root;
@@ -44,17 +49,20 @@ public final class LauncherView {
     private Node zomboidContent;
     private WowLauncherView wowView;
     private ProjectZomboidLauncherView zomboidView;
+    private List<ZomboidLaunchMode> zomboidProfiles = List.of(ZomboidLaunchMode.STANDARD);
     private String updateLabel;
     private Runnable updateAction;
     private LauncherGame activeGame;
 
     public LauncherView(LauncherConfig config, WowLauncher wow, ProjectZomboidLauncher zomboid,
-                        LauncherReleases releases, Consumer<String> openInBrowser) {
+                        LauncherReleases releases, Consumer<String> openInBrowser,
+                        Optional<ProjectZomboidLauncher.LocalClient> localClient) {
         this.config = config;
         this.wow = wow;
         this.zomboid = zomboid;
         this.releases = releases;
         this.openInBrowser = openInBrowser;
+        this.localClient = localClient;
         preferences = new LauncherPreferences(config.appDataDirectory());
         zomboidConfig = new ProjectZomboidConfig(config.appDataDirectory());
     }
@@ -87,9 +95,37 @@ public final class LauncherView {
             }
         });
 
-        preferences.selectedGame().ifPresentOrElse(this::showGame, this::showGameSelection);
+        if (localClient.isPresent()) {
+            showGame(LauncherGame.PROJECT_ZOMBOID);
+        } else {
+            preferences.selectedGame().ifPresentOrElse(this::showGame, this::showGameSelection);
+        }
         stage.show();
-        checkForLauncherUpdate();
+        if (localClient.isPresent()) {
+            Platform.runLater(zomboidView::launchGame);
+        } else {
+            loadZomboidProfiles();
+            checkForLauncherUpdate();
+        }
+    }
+
+    private void loadZomboidProfiles() {
+        var task = new Task<ZomboidProfileClient.Release>() {
+            @Override
+            protected ZomboidProfileClient.Release call() throws IOException, InterruptedException {
+                return new ZomboidProfileClient().fetch();
+            }
+        };
+        task.setOnSucceeded(event -> {
+            var release = task.getValue();
+            zomboidProfiles = release.profiles();
+            if (zomboidView != null) {
+                zomboidView.setLaunchProfiles(zomboidProfiles);
+            }
+            StartupLog.write("Loaded Project Zomboid launcher profile revision " + release.revision() + ".", null);
+        });
+        task.setOnFailed(event -> StartupLog.write("Could not load Project Zomboid launcher profiles.", task.getException()));
+        Thread.ofVirtual().name("zomboid-launcher-profiles").start(task);
     }
 
     private void checkForLauncherUpdate() {
@@ -204,8 +240,9 @@ public final class LauncherView {
             case PROJECT_ZOMBOID -> {
                 if (zomboidContent == null) {
                     zomboidView = new ProjectZomboidLauncherView(
-                            currentLanguage(), zomboidConfig, new SteamInstallationDetector(), zomboid, openInBrowser);
-                    zomboidContent = zomboidView.createContent(stage);
+                            currentLanguage(), zomboidConfig, new SteamInstallationDetector(), zomboid, openInBrowser,
+                            localClient);
+                    zomboidContent = zomboidView.createContent(stage, zomboidProfiles);
                 }
                 root.setCenter(zomboidContent);
             }

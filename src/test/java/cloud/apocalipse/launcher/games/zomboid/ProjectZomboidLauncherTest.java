@@ -43,7 +43,7 @@ class ProjectZomboidLauncherTest {
         config.saveOptimization(ZomboidOptimization.ASYNC_LUA_PREPARATION, true);
         var selected = new ProjectZomboidConfig(appData).optimizations();
 
-        for (ZomboidLaunchMode mode : ZomboidLaunchMode.values()) {
+        for (ZomboidLaunchMode mode : ZomboidLaunchModes.ALL) {
             List<String> command = ProjectZomboidLauncher.agentCommand(Path.of("javaw.exe"),
                     Path.of("projectzomboid.jar"), List.of(), List.of(), mode, selected, Set.of());
             assertTrue(command.subList(1, command.indexOf("-cp"))
@@ -56,7 +56,7 @@ class ProjectZomboidLauncherTest {
         Path gameJar = steamLibrary.resolve("steamapps/common/ProjectZomboid/projectzomboid.jar");
         String approval = PEER_MOD + ":3847446314:" + "a".repeat(64);
 
-        for (ZomboidLaunchMode mode : ZomboidLaunchMode.values()) {
+        for (ZomboidLaunchMode mode : ZomboidLaunchModes.ALL) {
             List<String> command = ProjectZomboidLauncher.agentCommand(Path.of("javaw.exe"), gameJar,
                     List.of(), List.of(), mode, Set.of(), Set.of(approval));
             var vmArguments = command.subList(1, command.indexOf("-cp"));
@@ -79,17 +79,17 @@ class ProjectZomboidLauncherTest {
         String viewpointHash = "a".repeat(64);
 
         List<String> viewpoint = ProjectZomboidLauncher.agentCommand(
-                java, game, List.of(agent, zombieBuddy), heap, ZomboidLaunchMode.VIEWPOINT, selected,
+                java, game, List.of(agent, zombieBuddy), heap, ZomboidLaunchModes.VIEWPOINT, selected,
                 Set.of("Viewpoint:3809306528:" + viewpointHash));
         List<String> visibleLoot = ProjectZomboidLauncher.agentCommand(
-                java, game, List.of(agent, zombieBuddy), heap, ZomboidLaunchMode.VIEWPOINT_VISIBLE_LOOT, selected,
+                java, game, List.of(agent, zombieBuddy), heap, ZomboidLaunchModes.VIEWPOINT_VISIBLE_LOOT, selected,
                 Set.of("Viewpoint:3809306528:" + viewpointHash));
         List<String> rightClick = ProjectZomboidLauncher.agentCommand(
-                java, game, List.of(agent, zombieBuddy), heap, ZomboidLaunchMode.VIEWPOINT_RIGHT_CLICK, selected,
+                java, game, List.of(agent, zombieBuddy), heap, ZomboidLaunchModes.VIEWPOINT_RIGHT_CLICK, selected,
                 Set.of("Viewpoint:3809306528:" + viewpointHash));
         String treePatchApproval = "ViewpointDisableIsometricUpkeep:3842290180:" + "b".repeat(64);
         List<String> treePatch = ProjectZomboidLauncher.agentCommand(
-                java, game, List.of(agent, zombieBuddy), heap, ZomboidLaunchMode.VIEWPOINT_TREE_FLICKER_PATCH, selected,
+                java, game, List.of(agent, zombieBuddy), heap, ZomboidLaunchModes.VIEWPOINT_TREE_FLICKER_PATCH, selected,
                 Set.of("Viewpoint:3809306528:" + viewpointHash, treePatchApproval));
         List<String> standard = ProjectZomboidLauncher.agentCommand(
                 java, game, List.of(agent, zombieBuddy), heap, ZomboidLaunchMode.STANDARD, selected, Set.of());
@@ -137,7 +137,7 @@ class ProjectZomboidLauncherTest {
                         status -> fail("Agent resolution started with Steam closed"),
                         progress -> fail("Workshop started with Steam closed")));
         assertThrows(ProjectZomboidLauncher.SteamNotRunningException.class,
-                () -> launcher.launch(installation, ZomboidLaunchMode.VIEWPOINT, Set.of(),
+                () -> launcher.launch(installation, ZomboidLaunchModes.VIEWPOINT, Set.of(),
                         status -> fail("Agent resolution started with Steam closed"),
                         progress -> fail("Workshop started with Steam closed")));
     }
