@@ -14,7 +14,6 @@ import javafx.util.Duration;
 
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
@@ -31,13 +30,20 @@ final class ZomboidDiagnosticsWindows {
         text.setPromptText(messages.getString("diagnostics.logWaiting"));
 
         Stage window = window(owner, messages.getString("status.console"), text, 850, 530);
-        poll(window, Duration.millis(400), () -> ZomboidDiagnostics.logTail(path), tail -> {
-            if (!Objects.equals(text.getText(), tail)) {
-                text.setText(tail);
-                text.positionCaret(tail.length());
-                text.setScrollTop(Double.MAX_VALUE);
+        poll(window, Duration.millis(400), () -> ZomboidDiagnostics.logTail(path), new Consumer<String>() {
+            private String displayedTail;
+
+            @Override
+            public void accept(String tail) {
+                // TextArea filters carriage returns and other control characters from the displayed text.
+                if (!tail.equals(displayedTail)) {
+                    text.setText(tail);
+                    text.positionCaret(text.getLength());
+                    text.setScrollTop(Double.MAX_VALUE);
+                    displayedTail = tail;
+                }
+                text.setPromptText(messages.getString("diagnostics.logWaiting"));
             }
-            text.setPromptText(messages.getString("diagnostics.logWaiting"));
         }, failure -> text.setPromptText(messages.getString(failure instanceof NoSuchFileException
                 ? "diagnostics.logWaiting" : "diagnostics.readFailed")));
         return window;

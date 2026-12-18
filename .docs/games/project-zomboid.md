@@ -18,7 +18,7 @@ The status WebView uses a stylesheet to display the bundled Zomboid PNG in the w
 
 ## Game log and client telemetry
 
-After launch, select the **Log do processo do jogo** path on the home tab to open a separate live log window. It follows the newest output and shows up to the most recent 128 KiB of the process log. The launcher starts reading the file when the window opens and stops when it closes. The path remains available after the game exits.
+After launch, select the **Log do processo do jogo** path on the home tab to open a separate live log window. It follows the newest output and shows up to the most recent 128 KiB of the process log. The launcher starts reading the file when the window opens and stops when it closes. The viewer refreshes the displayed text only when the log tail changes, preserving the scroll position between updates. The path remains available after the game exits.
 
 Enable **Opções → Gravar telemetria local do jogo** before launching to collect frame statistics with a compatible ApocBR agent. Select **Telemetria do jogo · últimos 5 minutos** on the home tab after launch to see the latest frame count, game-thread frame rate, mean and maximum frame-step times, and count of frames that took at least 50 ms. The window updates once per second. The setting defaults off and takes effect on the next launch. The last summary remains available after exit and stays on the local machine.
 
