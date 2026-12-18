@@ -142,11 +142,11 @@ public final class ProjectZomboidLauncher {
     public Launch launch(Path directory, ZomboidLaunchMode mode, Set<ZomboidOptimization> optimizations,
                          Consumer<AgentReleaseCache.Progress> progress, Consumer<WorkshopProgress> workshopProgress)
             throws IOException, InterruptedException {
-        return launch(directory, mode, optimizations, false, progress, workshopProgress);
+        return launch(directory, mode, optimizations, "", false, progress, workshopProgress);
     }
 
     public Launch launch(Path directory, ZomboidLaunchMode mode, Set<ZomboidOptimization> optimizations,
-                         boolean collectTelemetry, Consumer<AgentReleaseCache.Progress> progress,
+                         String luaModsToWarm, boolean collectTelemetry, Consumer<AgentReleaseCache.Progress> progress,
                          Consumer<WorkshopProgress> workshopProgress) throws IOException, InterruptedException {
         Path workingDirectory = directory.toAbsolutePath().normalize();
         findExecutable(workingDirectory).orElseThrow(
@@ -166,7 +166,7 @@ public final class ProjectZomboidLauncher {
         Set<String> workshopJavaApprovals = viewpointWorkshop.synchronize(workshopProgress, mode);
         Optional<Path> summary = prepareTelemetry(collectTelemetry, telemetrySummary);
         ProcessBuilder builder = new ProcessBuilder(
-                agentCommand(java, gameJar, agents, heap, mode, optimizations, workshopJavaApprovals, summary))
+                agentCommand(java, gameJar, agents, heap, mode, optimizations, workshopJavaApprovals, summary, luaModsToWarm))
                 .directory(workingDirectory.toFile())
                 .redirectErrorStream(true)
                 .redirectOutput(consoleLog.toFile());
@@ -210,6 +210,13 @@ public final class ProjectZomboidLauncher {
     static List<String> agentCommand(Path java, Path gameJar, List<Path> agents, List<String> heap,
                                      ZomboidLaunchMode mode, Set<ZomboidOptimization> enabled,
                                      Set<String> workshopJavaApprovals, Optional<Path> telemetrySummary) {
+        return agentCommand(java, gameJar, agents, heap, mode, enabled, workshopJavaApprovals, telemetrySummary, "");
+    }
+
+    static List<String> agentCommand(Path java, Path gameJar, List<Path> agents, List<String> heap,
+                                     ZomboidLaunchMode mode, Set<ZomboidOptimization> enabled,
+                                     Set<String> workshopJavaApprovals, Optional<Path> telemetrySummary,
+                                     String luaModsToWarm) {
         List<String> command = new ArrayList<>();
         command.add(java.toString());
         command.addAll(CLIENT_VM_ARGUMENTS);
@@ -220,6 +227,9 @@ public final class ProjectZomboidLauncher {
             command.add(DISABLE_LUA_TELEMETRY);
         }
         command.add("-Dapocbr.launcher.mods=" + String.join(",", mode.properties().carriedMods()));
+        if (!luaModsToWarm.isEmpty()) {
+            command.add("-Dapocbr.experimental.asyncLuaPreparation.modsToWarm=" + luaModsToWarm);
+        }
         command.add("-Dapocbr.launcher.java.approvals=" + String.join(",", workshopJavaApprovals.stream().sorted().toList()));
         for (ZomboidOptimization optimization : ZomboidOptimization.values()) {
             command.add(optimization.vmArgument(mode.allowsOptimization(optimization) && enabled.contains(optimization)));

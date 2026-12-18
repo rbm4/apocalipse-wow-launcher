@@ -5,6 +5,7 @@ import cloud.apocalipse.launcher.games.zomboid.config.ZomboidLaunchModePropertie
 import cloud.apocalipse.launcher.games.zomboid.config.ZomboidOptimization;
 import cloud.apocalipse.launcher.games.zomboid.config.ZomboidWorkshopItem;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
 import com.google.gson.Strictness;
 
@@ -29,9 +30,11 @@ public final class ZomboidProfileClient {
             "https://plataforma.apocalipse.cloud/api/v1/public/launcher-profiles");
     private static final Pattern PROFILE_ID = Pattern.compile("[a-z][a-z0-9-]{0,63}");
     private static final Pattern MOD_ID = Pattern.compile("[A-Za-z0-9_-]{1,128}");
+    private static final Pattern LUA_MOD_ID = Pattern.compile("[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]{0,127}");
     private static final Pattern WINDOWS_DEVICE_NAME = Pattern.compile("(?i:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])");
     private static final Pattern WORKSHOP_ID = Pattern.compile("[1-9][0-9]{0,19}");
     private static final int MAX_RELEASE_BYTES = 256 * 1024;
+    private static final int MAX_LUA_MODS_LENGTH = 16_384;
     private final URI endpoint;
 
     public ZomboidProfileClient() {
@@ -77,10 +80,32 @@ public final class ZomboidProfileClient {
             if (profiles.stream().noneMatch(ZomboidLaunchMode::isStandard)) {
                 throw new IllegalArgumentException("Missing standard profile.");
             }
-            return new Release(payload.revision(), List.copyOf(profiles));
+            return new Release(payload.revision(), luaModsToWarm(payload.luaModsToWarm()), List.copyOf(profiles));
         } catch (JsonParseException | IllegalArgumentException | NullPointerException failure) {
             throw new IOException("Invalid launcher profile release.", failure);
         }
+    }
+
+    private static String luaModsToWarm(JsonElement value) {
+        if (value == null || value.isJsonNull()) return "";
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
+            throw new IllegalArgumentException("Expected a semicolon-delimited string for Lua mods to warm.");
+        }
+        String list = value.getAsString();
+        if (list.length() > MAX_LUA_MODS_LENGTH) {
+            throw new IllegalArgumentException("Lua mods to warm exceeds the maximum length.");
+        }
+        List<String> ordered = new ArrayList<>();
+        Set<String> ids = new HashSet<>();
+        for (String entry : list.split(";")) {
+            String id = entry.strip();
+            if (id.isEmpty()) continue;
+            if (!LUA_MOD_ID.matcher(id).matches()) {
+                throw new IllegalArgumentException("Invalid Lua mod ID to warm.");
+            }
+            if (ids.add(id)) ordered.add(id);
+        }
+        return String.join(";", ordered);
     }
 
     private static ZomboidLaunchMode toMode(Profile profile) {
@@ -116,8 +141,10 @@ public final class ZomboidProfileClient {
                 new ZomboidLaunchModeProperties(Set.copyOf(disabled), List.copyOf(carriedMods), List.copyOf(workshopItems)));
     }
 
-    public record Release(long revision, List<ZomboidLaunchMode> profiles) {}
-    private record Payload(long revision, List<Profile> profiles) {}
+    public record Release(long revision, String luaModsToWarm, List<ZomboidLaunchMode> profiles) {
+        public static final Release BUNDLED = new Release(0, "", List.of(ZomboidLaunchMode.STANDARD));
+    }
+    private record Payload(long revision, JsonElement luaModsToWarm, List<Profile> profiles) {}
     private record Profile(String id, String displayName, List<String> disabledOptimizations, List<Mod> mods) {}
     private record Mod(String modId, String workshopId, Boolean requiresJavaJar) {}
 }

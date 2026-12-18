@@ -70,6 +70,8 @@ The launcher passes an ordered list of mod IDs in `apocbr.launcher.mods`. Zombie
 
 The launcher finds Java JAR declarations in the verified Workshop mod metadata for the selected profile. It passes the resulting approvals in `apocbr.launcher.java.approvals` as comma-separated `modId:workshopId:sha256` entries. ZombieBuddy checks the mod ID, Workshop ID, staged path, and digest before approving a managed JAR for that session. Existing signature and Steam ban checks still apply.
 
+The profile endpoint can also publish `luaModsToWarm` at the release level, for example `Roccos_Tiles;Louisville_v42;apocalipsebrxpdrops`. The launcher takes the list and selected profile from the same launch snapshot. Older releases and the built-in fallback use an empty list. With **Asynchronous Lua preparation (experimental)** enabled and allowed by the profile, a compatible ApocBR agent prefetches Lua from locally available mods while joining multiplayer. Workshop downloads and mod activation continue to use the existing game and profile flows.
+
 The launcher enables the peer protocol mod in local sessions. When ZombieBuddy discovers duplicate copies of a Java mod covered by a launcher approval, it gives the launcher-staged copy priority. Multiplayer mod selection continues to follow the existing server list rules.
 
 ## Localhost development client

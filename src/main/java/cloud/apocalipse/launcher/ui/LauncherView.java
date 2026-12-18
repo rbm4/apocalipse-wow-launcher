@@ -8,7 +8,6 @@ import cloud.apocalipse.launcher.games.zomboid.ProjectZomboidLauncher;
 import cloud.apocalipse.launcher.games.zomboid.SteamInstallationDetector;
 import cloud.apocalipse.launcher.games.zomboid.ZomboidProfileClient;
 import cloud.apocalipse.launcher.games.zomboid.config.ProjectZomboidConfig;
-import cloud.apocalipse.launcher.games.zomboid.config.ZomboidLaunchMode;
 import cloud.apocalipse.launcher.infrastructure.diagnostics.StartupLog;
 import cloud.apocalipse.launcher.infrastructure.update.LauncherReleases;
 import cloud.apocalipse.launcher.infrastructure.update.WindowsLauncherInstaller;
@@ -28,7 +27,6 @@ import javafx.stage.StageStyle;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -49,7 +47,7 @@ public final class LauncherView {
     private Node zomboidContent;
     private WowLauncherView wowView;
     private ProjectZomboidLauncherView zomboidView;
-    private List<ZomboidLaunchMode> zomboidProfiles = List.of(ZomboidLaunchMode.STANDARD);
+    private ZomboidProfileClient.Release zomboidRelease = ZomboidProfileClient.Release.BUNDLED;
     private String updateLabel;
     private Runnable updateAction;
     private LauncherGame activeGame;
@@ -118,9 +116,9 @@ public final class LauncherView {
         };
         task.setOnSucceeded(event -> {
             var release = task.getValue();
-            zomboidProfiles = release.profiles();
+            zomboidRelease = release;
             if (zomboidView != null) {
-                zomboidView.setLaunchProfiles(zomboidProfiles);
+                zomboidView.setLaunchRelease(zomboidRelease);
             }
             StartupLog.write("Loaded Project Zomboid launcher profile revision " + release.revision() + ".", null);
         });
@@ -242,7 +240,7 @@ public final class LauncherView {
                     zomboidView = new ProjectZomboidLauncherView(
                             currentLanguage(), zomboidConfig, new SteamInstallationDetector(), zomboid, openInBrowser,
                             localClient);
-                    zomboidContent = zomboidView.createContent(stage, zomboidProfiles);
+                    zomboidContent = zomboidView.createContent(stage, zomboidRelease);
                 }
                 root.setCenter(zomboidContent);
             }

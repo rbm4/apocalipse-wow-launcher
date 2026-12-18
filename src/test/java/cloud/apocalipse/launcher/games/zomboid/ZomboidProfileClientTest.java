@@ -12,6 +12,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ZomboidProfileClientTest {
     private static final String RELEASE = """
-            {"revision":7,"profiles":[
+            {"revision":7,"luaModsToWarm":"Roccos_Tiles; Louisville_v42;Mod.WithDots;;Roccos_Tiles;","profiles":[
               {"id":"standard","displayName":"Padrão","disabledOptimizations":[],"mods":[]},
               {"id":"custom","displayName":"Perfil Novo","disabledOptimizations":["CLIENT_CHUNK_MAP"],"mods":[
                 {"modId":"LocalPack","workshopId":null,"requiresJavaJar":false},
@@ -45,9 +46,22 @@ class ZomboidProfileClientTest {
         assertEquals(List.of(new ZomboidWorkshopItem("123456", "JavaMod", true)),
                 custom.properties().carriedWorkshopItems());
         assertFalse(custom.allowsOptimization(ZomboidOptimization.CLIENT_CHUNK_MAP));
+        assertEquals("Roccos_Tiles;Louisville_v42;Mod.WithDots", release.luaModsToWarm());
+        for (var profile : release.profiles()) {
+            var command = ProjectZomboidLauncher.agentCommand(Path.of("javaw.exe"), Path.of("projectzomboid.jar"),
+                    List.of(), List.of(), profile, Set.of(), Set.of(), Optional.empty(), release.luaModsToWarm());
+            assertTrue(command.contains("-Dapocbr.experimental.asyncLuaPreparation.modsToWarm=" + release.luaModsToWarm()));
+            assertTrue(command.contains("-Dapocbr.launcher.mods=" + String.join(",", profile.properties().carriedMods())));
+        }
+    }
+
+    @Test
+    void acceptsOlderReleasesWithoutWarmupHints() throws Exception {
+        var release = fetch(200, RELEASE.replaceFirst("\"luaModsToWarm\":\"[^\"]*\",", ""));
+        assertEquals("", release.luaModsToWarm());
         var command = ProjectZomboidLauncher.agentCommand(Path.of("javaw.exe"), Path.of("projectzomboid.jar"),
-                List.of(), List.of(), custom, Set.of(), Set.of());
-        assertTrue(command.contains("-Dapocbr.launcher.mods=LocalPack,JavaMod"));
+                List.of(), List.of(), release.profiles().getFirst(), Set.of(), Set.of(), Optional.empty(), release.luaModsToWarm());
+        assertFalse(command.stream().anyMatch(argument -> argument.contains("modsToWarm=")));
     }
 
     @Test
@@ -59,6 +73,8 @@ class ZomboidProfileClientTest {
         assertThrows(IOException.class, () -> fetch(200, RELEASE.replace("JavaMod", "../outside")));
         assertThrows(IOException.class, () -> fetch(200, RELEASE.replace("123456", "invalid")));
         assertThrows(IOException.class, () -> fetch(200, RELEASE.replace("CLIENT_CHUNK_MAP", "UNKNOWN")));
+        assertThrows(IOException.class, () -> fetch(200, RELEASE.replace("Mod.WithDots", "../outside")));
+        assertThrows(IOException.class, () -> fetch(200, RELEASE.replaceFirst("\":\"Roccos_Tiles[^\"]*\"", "\":[\"Roccos_Tiles\"]")));
     }
 
     private static ZomboidProfileClient.Release fetch(int status, String json) throws Exception {

@@ -1,6 +1,7 @@
 package cloud.apocalipse.launcher.ui.zomboid;
 
 import cloud.apocalipse.launcher.games.zomboid.AgentReleaseCache;
+import cloud.apocalipse.launcher.games.zomboid.ZomboidProfileClient;
 import cloud.apocalipse.launcher.games.zomboid.ProjectZomboidLauncher;
 import cloud.apocalipse.launcher.games.zomboid.SteamInstallationDetector;
 import cloud.apocalipse.launcher.games.zomboid.config.ProjectZomboidConfig;
@@ -52,7 +53,6 @@ import java.nio.file.Path;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.ResourceBundle;
@@ -106,7 +106,9 @@ public final class ProjectZomboidLauncherView {
         this.localClient = localClient;
     }
 
-    public Node createContent(Stage stage, List<ZomboidLaunchMode> profiles) {
+    private String luaModsToWarm = "";
+
+    public Node createContent(Stage stage, ZomboidProfileClient.Release release) {
         if (localClient.isEmpty()) {
             validateSavedDirectory();
         }
@@ -114,7 +116,7 @@ public final class ProjectZomboidLauncherView {
         tabs.getStyleClass().add("main-tabs");
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.getTabs().addAll(
-                new Tab(language.text("tab.zomboid.home"), homeContent(profiles)),
+                new Tab(language.text("tab.zomboid.home"), homeContent(release)),
                 new Tab(language.text("tab.options"), optionsContent(stage)),
                 new Tab(language.text("tab.website"), websiteContent()));
 
@@ -141,7 +143,7 @@ public final class ProjectZomboidLauncherView {
         return surface;
     }
 
-    private Node homeContent(List<ZomboidLaunchMode> profiles) {
+    private Node homeContent(ZomboidProfileClient.Release release) {
         HBox titleRow = HomeHero.titleRow(language.text("tab.zomboid.home"), TITLE_ICON);
         Label subtitle = new Label(language.text("home.zomboidSubtitle"));
         subtitle.getStyleClass().add("hero-subtitle");
@@ -153,7 +155,7 @@ public final class ProjectZomboidLauncherView {
         launchOptionsButton = new MenuButton();
         launchOptionsButton.getStyleClass().add("launch-options-button");
         launchOptionsButton.setAccessibleText(language.text("button.launchOptions"));
-        setLaunchProfiles(profiles);
+        setLaunchRelease(release);
         HBox actions = new HBox(10, playButton);
         if (localClient.isEmpty()) {
             actions.getChildren().add(launchOptionsButton);
@@ -183,7 +185,9 @@ public final class ProjectZomboidLauncherView {
         return content;
     }
 
-    public void setLaunchProfiles(List<ZomboidLaunchMode> profiles) {
+    public void setLaunchRelease(ZomboidProfileClient.Release release) {
+        luaModsToWarm = release.luaModsToWarm();
+        var profiles = release.profiles();
         String selectedId = launchMode.get().id();
         launchMode.set(profiles.stream().filter(mode -> selectedId.equals(mode.id())).findFirst()
                 .orElse(ZomboidLaunchMode.STANDARD));
@@ -319,6 +323,7 @@ public final class ProjectZomboidLauncherView {
         Set<ZomboidOptimization> optimizations = config.optimizations();
         boolean collectTelemetry = config.clientTelemetryEnabled();
         ZomboidLaunchMode mode = launchMode.getValue();
+        String sharedLuaMods = luaModsToWarm;
         launchingOrPlaying = true;
         startingGame = true;
         refreshLaunchAvailability();
@@ -331,7 +336,7 @@ public final class ProjectZomboidLauncherView {
                 if (localClient.isPresent()) {
                     return launcher.launchLocal(localClient.get(), optimizations, collectTelemetry);
                 }
-                return launcher.launch(directory, mode, optimizations, collectTelemetry,
+                return launcher.launch(directory, mode, optimizations, sharedLuaMods, collectTelemetry,
                         progress -> Platform.runLater(() -> showAgentStatus(progress)),
                         progress -> Platform.runLater(() -> showWorkshopStatus(progress)));
             }
